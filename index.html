@@ -1,0 +1,741 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#070a0f"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="APEX"/>
+<meta name="description" content="Your Life Operating System"/>
+<title>APEX.</title>
+
+<!-- PWA Manifest inline -->
+<script>
+const manifestData = {
+  name: "APEX Life OS",
+  short_name: "APEX",
+  description: "Your Life Operating System",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#070a0f",
+  theme_color: "#070a0f",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%23070a0f'/%3E%3Ctext x='96' y='130' font-size='110' text-anchor='middle' fill='%2300ff87' font-family='Georgia'%3EA%3C/text%3E%3C/svg%3E", sizes:"192x192", type:"image/svg+xml" },
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23070a0f'/%3E%3Ctext x='256' y='350' font-size='300' text-anchor='middle' fill='%2300ff87' font-family='Georgia'%3EA%3C/text%3E%3C/svg%3E", sizes:"512x512", type:"image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifestData)], {type:"application/json"});
+const manifestURL = URL.createObjectURL(blob);
+document.addEventListener("DOMContentLoaded", () => {
+  const link = document.createElement("link");
+  link.rel = "manifest"; link.href = manifestURL;
+  document.head.appendChild(link);
+});
+</script>
+
+<!-- Service Worker -->
+<script>
+if ("serviceWorker" in navigator) {
+  const sw = `
+    const CACHE = "apex-v1";
+    const ASSETS = ["./"];
+    self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
+    self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))); self.clients.claim(); });
+    self.addEventListener("fetch", e => { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match("./")))); });
+  `;
+  const swBlob = new Blob([sw], {type:"text/javascript"});
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+}
+</script>
+
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23070a0f'/%3E%3Ctext x='90' y='125' font-size='100' text-anchor='middle' fill='%2300ff87' font-family='Georgia'%3EA%3C/text%3E%3C/svg%3E"/>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@700;800;900&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:#070a0f;overscroll-behavior:none;}
+  body{font-family:'DM Mono','Courier New',monospace;color:#dde1ed;overflow-x:hidden;}
+  ::-webkit-scrollbar{width:3px;} ::-webkit-scrollbar-thumb{background:#1a1a1a;border-radius:2px;}
+  input[type=time]::-webkit-calendar-picker-indicator{filter:invert(1) opacity(.25);}
+  textarea,input{outline:none;font-family:inherit;}
+  #root{min-height:100vh;min-height:100dvh;}
+
+  /* Bottom nav */
+  .bnav{position:fixed;bottom:0;left:0;right:0;background:rgba(7,10,15,0.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,0.06);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom);}
+  .bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0 8px;cursor:pointer;border:none;background:none;color:#2e3440;transition:color .2s;font-family:inherit;gap:4px;-webkit-tap-highlight-color:transparent;}
+  .bn.on{color:#00ff87;}
+  .bn-icon{font-size:18px;line-height:1;}
+  .bn-lbl{font-size:8px;letter-spacing:.1em;text-transform:uppercase;}
+
+  /* Cards */
+  .card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);border-radius:14px;padding:16px;}
+  .card-green{background:rgba(0,255,135,0.05);border-color:rgba(0,255,135,0.18);}
+  .card-indigo{background:rgba(129,140,248,0.06);border-color:rgba(129,140,248,0.2);}
+  .card-pink{background:rgba(244,114,182,0.05);border-color:rgba(244,114,182,0.2);}
+  .card-gold{background:rgba(255,215,0,0.04);border-color:rgba(255,215,0,0.14);}
+
+  /* Buttons */
+  .btn{font-family:inherit;font-size:11px;letter-spacing:.1em;cursor:pointer;border-radius:8px;padding:9px 18px;border:1px solid;transition:all .2s;text-transform:uppercase;}
+  .btn-green{background:rgba(0,255,135,0.1);border-color:rgba(0,255,135,0.3);color:#00ff87;}
+  .btn-green:hover{background:rgba(0,255,135,0.18);}
+  .btn-indigo{background:rgba(129,140,248,0.1);border-color:rgba(129,140,248,0.3);color:#818cf8;}
+  .btn-pink{background:rgba(244,114,182,0.1);border-color:rgba(244,114,182,0.3);color:#f472b6;}
+  .btn-saved{background:rgba(0,255,135,0.12);border-color:#00ff87;color:#00ff87;}
+
+  /* Schedule rows */
+  .srow{display:flex;gap:12px;align-items:flex-start;padding:10px 8px;border-radius:9px;transition:all .18s;cursor:pointer;border:1px solid transparent;margin-bottom:3px;}
+  .srow:active{background:rgba(255,255,255,0.03);}
+  .srow.act{background:rgba(0,255,135,0.04);border-color:rgba(0,255,135,0.12);}
+  .srow.past{opacity:.28;}
+
+  /* Habit rows */
+  .hrow{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:11px;cursor:pointer;transition:all .18s;margin-bottom:8px;user-select:none;-webkit-user-select:none;}
+  .hrow:active{background:rgba(255,255,255,0.05);}
+  .hrow.dn{border-color:rgba(0,255,135,0.2);background:rgba(0,255,135,0.025);}
+
+  /* Goal rows */
+  .grow{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:11px;cursor:pointer;transition:all .18s;margin-bottom:8px;}
+  .grow:active{background:rgba(255,255,255,0.04);}
+
+  /* Stat cards */
+  .sc{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:13px 10px;text-align:center;}
+
+  /* Mood selector */
+  .mood-opt{flex:1;text-align:center;padding:8px 2px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.05);background:rgba(255,255,255,0.02);transition:all .15s;}
+  .mood-opt:active{transform:scale(.95);}
+
+  /* Checkbox */
+  .cb{display:flex;align-items:center;justify-content:center;border-radius:5px;flex-shrink:0;cursor:pointer;transition:all .18s;user-select:none;-webkit-user-select:none;font-size:11px;color:#000;font-weight:700;}
+
+  /* Progress bar */
+  .pbar-wrap{height:3px;background:rgba(255,255,255,0.04);border-radius:2px;overflow:hidden;}
+  .pbar{height:100%;border-radius:2px;transition:width .6s;}
+
+  /* Section label */
+  .slbl{font-size:8px;color:#252b35;letter-spacing:.18em;text-transform:uppercase;margin-bottom:10px;}
+
+  /* Toast */
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);border:1px solid;padding:12px 18px;border-radius:10px;font-size:12px;z-index:999;white-space:nowrap;animation:tsin .3s ease;background:#0a0e14;max-width:90vw;text-align:center;}
+  @keyframes tsin{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+  .pulse{animation:pl 2s ease-in-out infinite;}
+  @keyframes pl{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* Install banner */
+  .install-banner{position:fixed;top:0;left:0;right:0;background:rgba(0,255,135,0.1);border-bottom:1px solid rgba(0,255,135,0.3);padding:12px 16px;z-index:200;display:flex;align-items:center;justify-content:space-between;gap:10px;backdrop-filter:blur(10px);}
+
+  /* Scrollable content area */
+  .content{padding:16px 16px 100px;max-width:600px;margin:0 auto;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ── DATA ── */
+const P = {
+  sleep:   {label:"Sleep",   icon:"🌙", color:"#818cf8"},
+  journal: {label:"Journal", icon:"✍️",  color:"#f472b6"},
+  fitness: {label:"Fitness", icon:"⚡", color:"#00ff87"},
+  business:{label:"Business",icon:"💼", color:"#ffd700"},
+  trading: {label:"Trading", icon:"📈", color:"#00cfff"},
+  study:   {label:"Medics",  icon:"🧬", color:"#ff6b6b"},
+  mindset: {label:"Mindset", icon:"🧠", color:"#c084fc"},
+  style:   {label:"Style",   icon:"✦",  color:"#fb923c"},
+};
+
+const SCHED = [
+  {time:"05:30",hour:5.5,  p:"sleep",   task:"Wake up — feet on floor immediately"},
+  {time:"05:35",hour:5.58, p:"journal", task:"Morning journal — gratitude, intentions, mood"},
+  {time:"05:55",hour:5.92, p:"mindset", task:"Cold shower — full 2 min, no warm"},
+  {time:"06:05",hour:6.08, p:"fitness", task:"Morning run — 3–5 km easy pace", dur:40},
+  {time:"06:45",hour:6.75, p:"fitness", task:"Gym session — push/pull/legs split", dur:75},
+  {time:"08:00",hour:8.0,  p:"fitness", task:"Protein breakfast — eggs, oats, shake", dur:20},
+  {time:"08:20",hour:8.33, p:"trading", task:"Markets open — news + watchlist review", dur:50},
+  {time:"09:10",hour:9.17, p:"study",   task:"Medics block 1 — anatomy or physiology", dur:90},
+  {time:"10:40",hour:10.67,p:"business",task:"Cold outreach — 5 DMs or door visits", dur:60},
+  {time:"11:40",hour:11.67,p:"trading", task:"Trading study — charts, strategy, backtest", dur:60},
+  {time:"12:40",hour:12.67,p:"fitness", task:"Lunch — high protein, track macros", dur:30},
+  {time:"13:10",hour:13.17,p:"study",   task:"Medics block 2 — past papers or MCQs", dur:90},
+  {time:"14:40",hour:14.67,p:"business",task:"Build client website or portfolio piece", dur:90},
+  {time:"16:10",hour:16.17,p:"business",task:"Social media content for clients / brand", dur:60},
+  {time:"17:10",hour:17.17,p:"trading", task:"Market close — journal your trades", dur:45},
+  {time:"17:55",hour:17.92,p:"fitness", task:"Bike ride — 20–30 min active recovery", dur:30},
+  {time:"18:25",hour:18.42,p:"mindset", task:"Read — biographies, business, trading books", dur:45},
+  {time:"19:10",hour:19.17,p:"fitness", task:"Dinner — calorie deficit, whole foods", dur:30},
+  {time:"19:40",hour:19.67,p:"style",   task:"Grooming, skincare routine, outfit plan", dur:20},
+  {time:"20:00",hour:20.0, p:"business",task:"Clothing brand / deep creative work", dur:60},
+  {time:"21:00",hour:21.0, p:"journal", task:"Evening journal — wins, losses, top 3 tomorrow", dur:20},
+  {time:"21:20",hour:21.33,p:"mindset", task:"Wind down — no screens, stretch or meditate", dur:40},
+  {time:"22:00",hour:22.0, p:"sleep",   task:"Lights out — 7.5 hrs to rebuild and grow"},
+];
+
+const HABITS = [
+  {id:"wakeup",  label:"Up by 05:30",            p:"sleep",    target:7},
+  {id:"jm",      label:"Morning journal",         p:"journal",  target:7},
+  {id:"je",      label:"Evening journal",         p:"journal",  target:7},
+  {id:"cold",    label:"Cold shower",             p:"mindset",  target:7},
+  {id:"run",     label:"Morning run",             p:"fitness",  target:5},
+  {id:"gym",     label:"Gym session",             p:"fitness",  target:5},
+  {id:"protein", label:"Hit protein target",      p:"fitness",  target:7},
+  {id:"study",   label:"2 medics study blocks",   p:"study",    target:6},
+  {id:"trade",   label:"Trade journal entry",     p:"trading",  target:7},
+  {id:"outreach",label:"5 business outreaches",   p:"business", target:5},
+  {id:"read",    label:"Reading 30+ min",         p:"mindset",  target:7},
+  {id:"sleep22", label:"Sleep by 22:00",          p:"sleep",    target:7},
+];
+
+const GOALS = [
+  {id:"g1",label:"Land first web client",         p:"business",deadline:"Jun 2026"},
+  {id:"g2",label:"Body recomp — reach 60 kg",     p:"fitness", deadline:"Aug 2026"},
+  {id:"g3",label:"Run 5 km under 25 min",         p:"fitness", deadline:"Jul 2026"},
+  {id:"g4",label:"Complete medics application",   p:"study",   deadline:"Sep 2026"},
+  {id:"g5",label:"Trade profitably — 2 months",   p:"trading", deadline:"Aug 2026"},
+  {id:"g6",label:"Launch clothing brand page",    p:"business",deadline:"Jul 2026"},
+  {id:"g7",label:"Buy new bike",                  p:"fitness", deadline:"Jun 2026"},
+  {id:"g8",label:"3 paying social media clients", p:"business",deadline:"Aug 2026"},
+];
+
+const MOODS = ["😴","😔","😐","🙂","😄","🔥"];
+const MOOD_LBL = ["Exhausted","Low","Neutral","Good","Great","Unstoppable"];
+
+function pad(n){return String(n).padStart(2,"0");}
+function tdKey(){return new Date().toDateString();}
+function ls(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb;}catch{return fb;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+function calcSleep(bed,wake){
+  if(!bed||!wake)return 0;
+  const[bh,bm]=bed.split(":").map(Number),[wh,wm]=wake.split(":").map(Number);
+  let mn=(wh*60+wm)-(bh*60+bm);if(mn<0)mn+=1440;return parseFloat((mn/60).toFixed(1));
+}
+function getBlock(now){
+  const h=now.getHours()+now.getMinutes()/60;
+  for(let i=SCHED.length-1;i>=0;i--)if(h>=SCHED[i].hour)return i;
+  return 0;
+}
+function useNow(){
+  const[now,setNow]=useState(new Date());
+  useEffect(()=>{const t=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(t);},[]);
+  return now;
+}
+
+/* ── Mini components ── */
+function CB({checked,color,onToggle,size=22}){
+  return <div onClick={e=>{e.stopPropagation();onToggle();}} className="cb"
+    style={{width:size,height:size,border:`1.5px solid ${checked?color:"#252525"}`,background:checked?color:"transparent"}}
+  >{checked&&"✓"}</div>;
+}
+function Badge({pillar,small}){
+  const p=P[pillar];
+  return <span style={{display:"inline-flex",alignItems:"center",gap:3,padding:small?"2px 7px":"3px 10px",
+    background:`${p.color}18`,border:`1px solid ${p.color}30`,borderRadius:20,
+    fontSize:small?9:10,color:p.color,letterSpacing:"0.08em"}}>{p.icon} {p.label}</span>;
+}
+function SLabel({children,style={}}){
+  return <div className="slbl" style={style}>{children}</div>;
+}
+function PBar({pct,color,height=3}){
+  return <div className="pbar-wrap" style={{height}}>
+    <div className="pbar" style={{width:`${Math.min(100,pct)}%`,background:color}}/>
+  </div>;
+}
+
+/* ── Sleep Panel ── */
+function SleepPanel({data,onChange}){
+  const[bed,setBed]=useState(data.bed||"22:00");
+  const[wake,setWake]=useState(data.wake||"05:30");
+  const[qual,setQual]=useState(data.qual||0);
+  const[saved,setSaved]=useState(false);
+  const hrs=calcSleep(bed,wake);
+  const col=hrs>=7.5?"#00ff87":hrs>=6?"#ffd700":hrs===0?"#333":"#ff6b6b";
+  const save=()=>{onChange({bed,wake,qual});setSaved(true);setTimeout(()=>setSaved(false),2000);};
+  return(
+    <div className="card card-indigo" style={{marginBottom:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+        <span style={{fontSize:10,color:"#818cf8",letterSpacing:"0.15em"}}>🌙 SLEEP LOG</span>
+        <span style={{fontFamily:"'Syne',sans-serif",fontWeight:900,fontSize:30,color:col,lineHeight:1}}>{hrs>0?`${hrs}h`:"--"}</span>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
+        {[["BEDTIME",bed,setBed],["WAKE UP",wake,setWake]].map(([lbl,val,set])=>(
+          <div key={lbl}>
+            <div style={{fontSize:9,color:"#444",letterSpacing:"0.12em",marginBottom:5}}>{lbl}</div>
+            <input type="time" value={val} onChange={e=>set(e.target.value)} style={{
+              width:"100%",background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.1)",
+              borderRadius:8,padding:"9px 10px",color:"#fff",fontSize:20,fontWeight:600,cursor:"pointer",
+            }}/>
+          </div>
+        ))}
+      </div>
+      <div style={{marginBottom:14}}>
+        <div style={{fontSize:9,color:"#444",letterSpacing:"0.12em",marginBottom:7}}>SLEEP QUALITY</div>
+        <div style={{display:"flex",gap:6}}>
+          {[1,2,3,4,5].map(n=>(
+            <div key={n} onClick={()=>setQual(n)} style={{
+              flex:1,textAlign:"center",padding:"9px 0",borderRadius:8,cursor:"pointer",
+              border:`1px solid ${n<=qual?"#818cf8":"rgba(255,255,255,0.06)"}`,
+              background:n<=qual?"rgba(129,140,248,0.15)":"rgba(255,255,255,0.02)",transition:"all .15s",
+            }}>
+              <div style={{fontSize:16,color:n<=qual?"#818cf8":"#2a2a2a"}}>★</div>
+              <div style={{fontSize:8,color:n<=qual?"#818cf8":"#2a2a2a",marginTop:1}}>{n}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{fontSize:10,color:hrs>=7.5?"#00ff87":hrs>=6?"#ffd700":hrs>0?"#ff6b6b":"#444"}}>
+          {hrs===0?"Log your sleep above":hrs>=7.5?"✓ Optimal recovery":hrs>=6?"Almost — aim for 7.5h":"⚠️ Under-recovery"}
+        </div>
+        <button className={`btn ${saved?"btn-saved":"btn-indigo"}`} onClick={save}>{saved?"✓ SAVED":"SAVE"}</button>
+      </div>
+    </div>
+  );
+}
+
+/* ── Journal Panel ── */
+function JournalPanel({type,data,onChange}){
+  const prompts=type==="morning"
+    ?["3 things I'm grateful for","My top 3 intentions today","One thing that would make today a WIN"]
+    :["Biggest win of the day","What I'd do differently","One thing I'm proud of"];
+  const[answers,setAnswers]=useState(data.answers||["",""," "]);
+  const[mood,setMood]=useState(data.mood??2);
+  const[saved,setSaved]=useState(false);
+  const col=P.journal.color;
+  const complete=answers.every(a=>a.trim().length>3);
+  const setAns=(i,v)=>setAnswers(a=>{const n=[...a];n[i]=v;return n;});
+  const save=()=>{onChange({answers,mood});setSaved(true);setTimeout(()=>setSaved(false),2500);};
+  return(
+    <div className="card card-pink" style={{marginBottom:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+        <span style={{fontSize:10,color:col,letterSpacing:"0.15em"}}>✍️ {type.toUpperCase()} JOURNAL</span>
+        {complete&&<span style={{fontSize:9,color:"#00ff87",letterSpacing:"0.1em"}}>✓ DONE</span>}
+      </div>
+      <div style={{marginBottom:14}}>
+        <div style={{fontSize:9,color:"#444",letterSpacing:"0.12em",marginBottom:7}}>
+          {type==="morning"?"MOOD ON WAKING":"MOOD AT END OF DAY"}
+        </div>
+        <div style={{display:"flex",gap:5}}>
+          {MOODS.map((m,i)=>(
+            <div key={i} className="mood-opt" onClick={()=>setMood(i)}
+              style={{border:`1px solid ${i===mood?col:"rgba(255,255,255,0.05)"}`,background:i===mood?"rgba(244,114,182,0.12)":"rgba(255,255,255,0.02)"}}>
+              <div style={{fontSize:18}}>{m}</div>
+              <div style={{fontSize:7,color:i===mood?col:"#2a2a2a",marginTop:2}}>{MOOD_LBL[i]}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      {prompts.map((pr,i)=>(
+        <div key={i} style={{marginBottom:11}}>
+          <div style={{fontSize:9,color:answers[i].trim().length>3?col:"#555",letterSpacing:"0.08em",marginBottom:5,transition:"color .2s"}}>
+            {i+1}. {pr.toUpperCase()}
+          </div>
+          <textarea value={answers[i]} onChange={e=>setAns(i,e.target.value)} placeholder="Write here…" rows={2}
+            style={{width:"100%",background:"rgba(255,255,255,0.03)",
+              border:`1px solid ${answers[i].trim().length>3?col+"40":"rgba(255,255,255,0.07)"}`,
+              borderRadius:8,padding:"10px 12px",color:"#d4d4d4",fontSize:13,resize:"none",lineHeight:1.65,transition:"border-color .2s"}}/>
+        </div>
+      ))}
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <span style={{fontSize:9,color:"#333"}}>{answers.join("").length} chars</span>
+        <button className={`btn ${saved?"btn-saved":"btn-pink"}`} onClick={save}>{saved?"✓ SAVED":"SAVE ENTRY"}</button>
+      </div>
+    </div>
+  );
+}
+
+/* ── MAIN APP ── */
+function App(){
+  const now=useNow();
+  const[tab,setTab]=useState("today");
+  const[habits,setHabits]=useState(()=>ls("ax2_h",{}));
+  const[goals,setGoals]=useState(()=>ls("ax2_g",GOALS.map(g=>({...g,done:false}))));
+  const[sleep,setSleep]=useState(()=>ls("ax2_sl_"+tdKey(),{}));
+  const[jMorn,setJMorn]=useState(()=>ls("ax2_jm_"+tdKey(),{}));
+  const[jEve,setJEve]=useState(()=>ls("ax2_je_"+tdKey(),{}));
+  const[notifOn,setNotifOn]=useState(false);
+  const[toast,setToast]=useState(null);
+  const[expanded,setExpanded]=useState(null);
+  const[installPrompt,setInstallPrompt]=useState(null);
+  const[showInstall,setShowInstall]=useState(false);
+  const notifiedRef=useRef(new Set());
+  const activeIdx=getBlock(now);
+
+  useEffect(()=>{lsSet("ax2_h",habits);},[habits]);
+  useEffect(()=>{lsSet("ax2_g",goals);},[goals]);
+  useEffect(()=>{lsSet("ax2_sl_"+tdKey(),sleep);},[sleep]);
+  useEffect(()=>{lsSet("ax2_jm_"+tdKey(),jMorn);},[jMorn]);
+  useEffect(()=>{lsSet("ax2_je_"+tdKey(),jEve);},[jEve]);
+
+  // Capture install prompt
+  useEffect(()=>{
+    const handler=e=>{e.preventDefault();setInstallPrompt(e);setShowInstall(true);};
+    window.addEventListener("beforeinstallprompt",handler);
+    return()=>window.removeEventListener("beforeinstallprompt",handler);
+  },[]);
+
+  const showToast=useCallback((msg,color)=>{setToast({msg,color});setTimeout(()=>setToast(null),4000);},[]);
+
+  // Notification engine
+  useEffect(()=>{
+    if(!notifOn||now.getSeconds()!==0)return;
+    const h=now.getHours(),m=now.getMinutes();
+    SCHED.forEach((b,i)=>{
+      const bh=Math.floor(b.hour),bm=Math.round((b.hour-bh)*60);
+      let wh=bh,wm=bm-5;if(wm<0){wm+=60;wh--;}
+      const key=`${i}-${now.toDateString()}`;
+      if(!notifiedRef.current.has(key)&&h===wh&&m===wm){
+        notifiedRef.current.add(key);
+        showToast(`⏰ 5 min → ${b.task}`,P[b.p].color);
+        if(Notification.permission==="granted")new Notification("APEX",{body:b.task,icon:"⚡"});
+      }
+    });
+  },[now,notifOn,showToast]);
+
+  const enableN=async()=>{
+    if("Notification"in window)await Notification.requestPermission();
+    setNotifOn(true);
+    showToast("🔔 Alerts ON — 5 min warning each block","#00ff87");
+  };
+
+  const installApp=async()=>{
+    if(installPrompt){await installPrompt.prompt();setShowInstall(false);}
+    else showToast("On iPhone: tap Share → Add to Home Screen","#818cf8");
+  };
+
+  const tk=tdKey();
+  const todayH=habits[tk]||{};
+  const toggleH=id=>{setHabits(prev=>({...prev,[tk]:{...todayH,[id]:!todayH[id]}}));};
+  const toggleG=id=>setGoals(prev=>prev.map(g=>g.id===id?{...g,done:!g.done}:g));
+
+  const streak=id=>{
+    let s=0;const d=new Date(now);
+    while(s<400){const k=d.toDateString();if(habits[k]?.[id]){s++;d.setDate(d.getDate()-1);}else break;}
+    return s;
+  };
+
+  const hh=pad(now.getHours()),mm_=pad(now.getMinutes()),ss_=pad(now.getSeconds());
+  const dayPct=Math.min(100,Math.max(0,((now.getHours()+now.getMinutes()/60-5.5)/16.5)*100));
+  const habDone=HABITS.filter(h=>todayH[h.id]).length;
+  const goalsDone=goals.filter(g=>g.done).length;
+  const sleepHrs=calcSleep(sleep.bed,sleep.wake);
+  const sleepCol=sleepHrs>=7.5?"#00ff87":sleepHrs>=6?"#ffd700":sleepHrs===0?"#444":"#ff6b6b";
+
+  const TABS=[
+    {id:"today", icon:"⚡", label:"Today"},
+    {id:"sleep", icon:"🌙", label:"Sleep"},
+    {id:"journal",icon:"✍️",label:"Journal"},
+    {id:"habits",icon:"✓",  label:"Habits"},
+    {id:"goals", icon:"🎯", label:"Goals"},
+    {id:"plan",  icon:"📋", label:"Plan"},
+  ];
+
+  return(
+    <div style={{minHeight:"100vh",minHeight:"100dvh",background:"#070a0f",
+      backgroundImage:"radial-gradient(ellipse 120% 40% at 50% -5%, rgba(0,255,135,0.05) 0%, transparent 60%)"}}>
+
+      {/* Install banner */}
+      {showInstall&&(
+        <div className="install-banner">
+          <span style={{fontSize:12,color:"#00ff87"}}>📲 Install APEX on your home screen</span>
+          <div style={{display:"flex",gap:8}}>
+            <button className="btn btn-green" style={{padding:"6px 14px",fontSize:10}} onClick={installApp}>INSTALL</button>
+            <button onClick={()=>setShowInstall(false)} style={{background:"none",border:"none",color:"#555",cursor:"pointer",fontSize:18}}>×</button>
+          </div>
+        </div>
+      )}
+
+      {/* Header */}
+      <div style={{padding:`${showInstall?60:16}px 16px 0`,maxWidth:600,margin:"0 auto"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}>
+          <div>
+            <div style={{fontFamily:"'Syne',sans-serif",fontSize:26,fontWeight:900,letterSpacing:"-0.03em",color:"#fff",lineHeight:1}}>
+              APEX<span style={{color:"#00ff87"}}>.</span>
+            </div>
+            <div style={{fontSize:8,color:"#252b35",letterSpacing:"0.22em",marginTop:2}}>LIFE OPERATING SYSTEM</div>
+          </div>
+          <div style={{textAlign:"right"}}>
+            <div style={{fontFamily:"'Syne',sans-serif",fontWeight:900,fontSize:30,color:"#fff",letterSpacing:"-0.03em",lineHeight:1}}>
+              {hh}<span style={{color:"#00ff87"}}>:</span>{mm_}<span style={{fontSize:12,color:"#1e2330",fontWeight:400}}>:{ss_}</span>
+            </div>
+            <div style={{fontSize:8,color:"#252b35",letterSpacing:"0.12em",marginTop:2}}>
+              {now.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}).toUpperCase()}
+            </div>
+          </div>
+        </div>
+
+        {/* Stat cards */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7,marginBottom:12}}>
+          {[
+            {lbl:"HABITS", val:`${habDone}/${HABITS.length}`, col:"#00ff87"},
+            {lbl:"GOALS",  val:`${goalsDone}/${goals.length}`,col:"#ffd700"},
+            {lbl:"SLEEP",  val:sleepHrs>0?`${sleepHrs}h`:"--",col:sleepCol},
+            {lbl:"MOOD",   val:jMorn.mood!=null?MOODS[jMorn.mood]:"--",col:"#f472b6"},
+          ].map(s=>(
+            <div key={s.lbl} className="sc">
+              <div style={{fontFamily:"'Syne',sans-serif",fontWeight:900,fontSize:20,color:s.col,lineHeight:1.1}}>{s.val}</div>
+              <div style={{fontSize:7,color:"#252b35",letterSpacing:"0.12em",marginTop:3}}>{s.lbl}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Day progress */}
+        <div style={{marginBottom:12}}>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:8,color:"#252b35",marginBottom:4}}>
+            <span>05:30</span>
+            <span>DAY {dayPct.toFixed(0)}%</span>
+            <span>22:00</span>
+          </div>
+          <PBar pct={dayPct} color="linear-gradient(90deg,#00ff87,#00cfff)" height={3}/>
+        </div>
+
+        {/* Alerts + Install row */}
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+          <div style={{fontSize:8,color:"#252b35"}}>Graduating 2026 · Build the life</div>
+          <div style={{display:"flex",gap:6}}>
+            {!showInstall&&<button className="btn btn-indigo" style={{padding:"5px 10px",fontSize:9}} onClick={installApp}>📲 Install</button>}
+            <button className={`btn ${notifOn?"btn-saved":"btn-green"}`} style={{padding:"5px 10px",fontSize:9}} onClick={notifOn?()=>setNotifOn(false):enableN}>
+              {notifOn?"🔔 On":"🔕 Alerts"}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="content" style={{paddingTop:8}}>
+
+        {/* TODAY */}
+        {tab==="today"&&<>
+          {(()=>{
+            const b=SCHED[activeIdx],p=P[b.p],nx=SCHED[activeIdx+1];
+            return(
+              <div className="card" style={{background:`linear-gradient(135deg,${p.color}14,${p.color}03)`,border:`1px solid ${p.color}30`,marginBottom:16}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                  <Badge pillar={b.p} small/>
+                  <div className="pulse" style={{width:7,height:7,borderRadius:"50%",background:p.color}}/>
+                </div>
+                <div style={{fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:15,color:"#fff",margin:"8px 0 5px"}}>{b.task}</div>
+                <div style={{fontSize:10,color:"#3a4455"}}>
+                  {b.time}{b.dur?` · ${b.dur} min`:""}
+                  {nx&&<> · Next: <span style={{color:"#303846"}}>{nx.task}</span></>}
+                </div>
+              </div>
+            );
+          })()}
+
+          <SLabel>SCHEDULE — TAP TO EXPAND</SLabel>
+          {SCHED.map((b,i)=>{
+            const p=P[b.p],isA=i===activeIdx,isPast=i<activeIdx,isEx=expanded===i;
+            return(
+              <div key={i} className={`srow ${isA?"act":""} ${isPast?"past":""}`} onClick={()=>setExpanded(isEx?null:i)}>
+                <div style={{fontSize:10,color:isA?p.color:"#2e3440",width:36,flexShrink:0,paddingTop:2}}>{b.time}</div>
+                <div style={{width:2,background:isA?p.color:`${p.color}30`,borderRadius:2,minHeight:20,flexShrink:0,alignSelf:"stretch"}}/>
+                <div style={{flex:1}}>
+                  <div style={{display:"flex",gap:8,alignItems:"center"}}>
+                    <span style={{fontSize:12.5,color:isA?"#fff":"#8a90a0"}}>{b.task}</span>
+                    {isA&&<div className="pulse" style={{width:5,height:5,borderRadius:"50%",background:p.color}}/>}
+                  </div>
+                  {isEx&&(
+                    <div style={{marginTop:8,padding:"8px 10px",background:"rgba(255,255,255,0.025)",borderRadius:7}}>
+                      <Badge pillar={b.p} small/>
+                      <div style={{fontSize:10,color:"#3a4455",marginTop:6}}>
+                        {b.dur?`Duration: ${b.dur} min`:"Wrap up and wind down"}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </>}
+
+        {/* SLEEP */}
+        {tab==="sleep"&&<>
+          <SleepPanel data={sleep} onChange={d=>setSleep(d)}/>
+          <SLabel>SLEEP PROTOCOL</SLabel>
+          {[
+            ["No screens 40 min before bed","Keeps melatonin production high","#818cf8"],
+            ["Room temp 16–19°C","Core temp drop = faster sleep onset","#00cfff"],
+            ["No caffeine after 14:00","Half-life ~6 hrs — ruins deep sleep","#ffd700"],
+            ["Same wake time every day","Anchors your circadian rhythm","#00ff87"],
+            ["No food 2–3 hrs before bed","Improves deep sleep by ~25%","#ff6b6b"],
+            ["Magnesium glycinate 400mg","Shortens onset, deepens REM","#c084fc"],
+          ].map(([tip,why,c])=>(
+            <div key={tip} style={{display:"flex",gap:10,padding:"10px 12px",background:"rgba(255,255,255,0.02)",border:"1px solid rgba(255,255,255,0.05)",borderRadius:9,marginBottom:7,alignItems:"flex-start"}}>
+              <div style={{width:2,background:c,borderRadius:2,alignSelf:"stretch",minHeight:16,flexShrink:0}}/>
+              <div>
+                <div style={{fontSize:12.5,color:"#ccc"}}>{tip}</div>
+                <div style={{fontSize:10,color:"#444",marginTop:2}}>{why}</div>
+              </div>
+            </div>
+          ))}
+          <SLabel style={{marginTop:20}}>LAST 7 NIGHTS</SLabel>
+          <div style={{display:"flex",gap:6,alignItems:"flex-end",height:70,background:"rgba(255,255,255,0.015)",borderRadius:12,padding:"10px 14px"}}>
+            {Array.from({length:7}).map((_,i)=>{
+              const d=new Date(now);d.setDate(d.getDate()-6+i);
+              const s=ls("ax2_sl_"+d.toDateString(),{});
+              const h=calcSleep(s.bed,s.wake);
+              const pct=h===0?0:Math.min(100,(h/9)*100);
+              const c=h===0?"#151b24":h>=7.5?"#00ff87":h>=6?"#ffd700":"#ff6b6b";
+              return(
+                <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:4,height:"100%",justifyContent:"flex-end"}}>
+                  <div style={{width:"100%",height:`${pct}%`,minHeight:2,background:c,borderRadius:3,transition:"height .5s"}}/>
+                  <div style={{fontSize:8,color:"#2e3440"}}>{d.toLocaleDateString("en-GB",{weekday:"short"}).slice(0,2).toUpperCase()}</div>
+                </div>
+              );
+            })}
+          </div>
+        </>}
+
+        {/* JOURNAL */}
+        {tab==="journal"&&<>
+          <JournalPanel type="morning" data={jMorn} onChange={d=>setJMorn(d)}/>
+          <JournalPanel type="evening" data={jEve}  onChange={d=>setJEve(d)}/>
+          <SLabel>RECENT ENTRIES</SLabel>
+          {Array.from({length:5}).map((_,i)=>{
+            const d=new Date(now);d.setDate(d.getDate()-i-1);
+            const jm=ls("ax2_jm_"+d.toDateString(),{});
+            const je=ls("ax2_je_"+d.toDateString(),{});
+            const hm=jm.answers?.some(a=>a?.trim().length>0);
+            const he=je.answers?.some(a=>a?.trim().length>0);
+            if(!hm&&!he)return null;
+            return(
+              <div key={i} style={{padding:"10px 14px",background:"rgba(255,255,255,0.02)",border:"1px solid rgba(255,255,255,0.05)",borderRadius:9,marginBottom:7}}>
+                <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+                  <div style={{fontSize:11,color:"#777"}}>{d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})}</div>
+                  <div style={{display:"flex",gap:5}}>
+                    {hm&&jm.mood!=null&&<span style={{fontSize:15}}>{MOODS[jm.mood]}</span>}
+                    {he&&je.mood!=null&&<span style={{fontSize:15}}>{MOODS[je.mood]}</span>}
+                  </div>
+                </div>
+                {hm&&jm.answers?.[0]&&<div style={{fontSize:11,color:"#4a5568",fontStyle:"italic",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>✍️ {jm.answers[0]}</div>}
+              </div>
+            );
+          }).filter(Boolean)}
+        </>}
+
+        {/* HABITS */}
+        {tab==="habits"&&<>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:7,marginBottom:18}}>
+            {[
+              {lbl:"TODAY",      val:`${habDone}/${HABITS.length}`, col:"#00ff87"},
+              {lbl:"BEST STREAK",val:Math.max(...HABITS.map(h=>streak(h.id)),0),col:"#ffd700"},
+              {lbl:"COMPLETE",   val:`${Math.round(habDone/HABITS.length*100)}%`,col:"#00cfff"},
+            ].map(s=>(
+              <div key={s.lbl} className="sc">
+                <div style={{fontFamily:"'Syne',sans-serif",fontWeight:900,fontSize:20,color:s.col,lineHeight:1.1}}>{s.val}</div>
+                <div style={{fontSize:7,color:"#252b35",letterSpacing:"0.12em",marginTop:3}}>{s.lbl}</div>
+              </div>
+            ))}
+          </div>
+          <SLabel>TODAY — TAP TO CHECK OFF</SLabel>
+          {HABITS.map(h=>{
+            const p=P[h.p],done=!!todayH[h.id],s=streak(h.id);
+            return(
+              <div key={h.id} className={`hrow ${done?"dn":""}`} onClick={()=>toggleH(h.id)}>
+                <CB checked={done} color={p.color} onToggle={()=>toggleH(h.id)}/>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:13,color:done?"#fff":"#8a90a0",transition:"color .2s"}}>{h.label}</div>
+                  <div style={{marginTop:4}}><Badge pillar={h.p} small/></div>
+                </div>
+                {s>0&&<div style={{textAlign:"right",flexShrink:0}}>
+                  <div style={{fontFamily:"'Syne',sans-serif",fontWeight:900,fontSize:20,color:p.color,lineHeight:1}}>{s}</div>
+                  <div style={{fontSize:7,color:"#2a2a2a"}}>streak</div>
+                </div>}
+              </div>
+            );
+          })}
+          <SLabel style={{marginTop:18}}>7-DAY COMPLETION</SLabel>
+          {HABITS.map(h=>{
+            const p=P[h.p];
+            let c=0;for(let i=0;i<7;i++){const d=new Date(now);d.setDate(d.getDate()-i);if(habits[d.toDateString()]?.[h.id])c++;}
+            return(
+              <div key={h.id} style={{marginBottom:9}}>
+                <div style={{display:"flex",justifyContent:"space-between",fontSize:10,marginBottom:4}}>
+                  <span style={{color:"#666"}}>{h.label}</span>
+                  <span style={{color:p.color}}>{c}<span style={{color:"#2a2a2a"}}>/{h.target}</span></span>
+                </div>
+                <PBar pct={(c/h.target)*100} color={p.color}/>
+              </div>
+            );
+          })}
+        </>}
+
+        {/* GOALS */}
+        {tab==="goals"&&<>
+          <div className="card card-gold" style={{marginBottom:18}}>
+            <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
+              <span style={{fontSize:9,color:"#ffd700",letterSpacing:"0.12em"}}>GRADUATION GOALS</span>
+              <span style={{fontFamily:"'Syne',sans-serif",fontWeight:900,fontSize:20,color:"#ffd700"}}>{goalsDone}/{goals.length}</span>
+            </div>
+            <PBar pct={(goalsDone/goals.length)*100} color="linear-gradient(90deg,#ffd700,#fb923c)" height={5}/>
+          </div>
+          {Object.entries(P).filter(([k])=>goals.some(g=>g.p===k)).map(([pk,pv])=>(
+            <div key={pk} style={{marginBottom:18}}>
+              <SLabel>{pv.icon} {pv.label}</SLabel>
+              {goals.filter(g=>g.p===pk).map(g=>(
+                <div key={g.id} className="grow" onClick={()=>toggleG(g.id)} style={{opacity:g.done?.45:1}}>
+                  <CB checked={g.done} color={pv.color} onToggle={()=>toggleG(g.id)}/>
+                  <div style={{flex:1,fontSize:13,color:g.done?"#444":"#d4d4d4",textDecoration:g.done?"line-through":"none"}}>{g.label}</div>
+                  <div style={{fontSize:9,color:"#2e3440",flexShrink:0}}>{g.deadline}</div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </>}
+
+        {/* PLAN */}
+        {tab==="plan"&&<>
+          {[
+            {pillar:"sleep",pts:["7.5 hours nightly — non-negotiable for muscle, focus, and testosterone","Consistent 22:00 bed / 05:30 wake anchors your circadian rhythm for peak energy","No screens 40 min before bed — journal and stretch instead","Cold room, blackout blinds, phone outside the bedroom"]},
+            {pillar:"journal",pts:["Morning: 3 gratitudes rewire your brain toward opportunity","Morning: 3 intentions focus your effort before the world creates urgency","Evening: review wins / losses — this is how you get 10× better in a year","Mood tracking over weeks reveals patterns and stress triggers","Even 5 minutes beats nothing — don't let perfect kill consistency"]},
+            {pillar:"fitness",pts:["At 170 cm / 65 kg goal is body recomp, not just weight loss","Protein 140–160 g/day + ~300 kcal deficit to lean out by summer","Lift 4–5×/week compound first: squat, bench, deadlift, OHP","Run 3–4×/week — build to 5 km sub-25 min by July","Bike daily: active recovery and calorie burn between sessions"]},
+            {pillar:"business",pts:["Build 2–3 free portfolio sites for local restaurants, cafes, nail salons","Charge £300–800 per site + £150/mo retainer for social media","Door-to-door outreach — most web agencies never leave their desk","Clothing brand: start print-on-demand — zero inventory risk","First paying client goal: within 30 days of graduating"]},
+            {pillar:"trading",pts:["Paper trade for 3+ months before risking real money","Master one strategy before adding another — depth beats breadth","Risk 1–2% per trade max — capital preservation is rule one","Journal every trade: screenshot, thesis, entry, exit, lesson","Compound 5% monthly for 24 months — don't gamble for 100% spikes"]},
+            {pillar:"study",pts:["Book UCAT / BMAT now — start timed practice immediately","Personal statement: first draft this week, 10+ revisions","Work experience: shadow a GP or hospital — email this week","2× 90-min Pomodoro blocks daily + Anki for anatomy + physiology","UK med school apps open September 2026 — map backwards now"]},
+            {pillar:"style",pts:["Skin: SPF daily, Vitamin C serum AM, retinol PM — start today","Posture: biggest free upgrade — gym + walking fixes it in 90 days","Haircut every 3 weeks — consistency reads as confidence","5 white tees, 2 dark slim jeans, 2 quality clean trainers","One signature fragrance — scent is the strongest memory trigger"]},
+          ].map(s=>{
+            const p=P[s.pillar];
+            return(
+              <div key={s.pillar} style={{marginBottom:22}}>
+                <SLabel>{p.icon} {p.label}</SLabel>
+                {s.pts.map((pt,i)=>(
+                  <div key={i} style={{display:"flex",gap:10,marginBottom:8,alignItems:"flex-start"}}>
+                    <div style={{width:4,height:4,borderRadius:"50%",background:p.color,flexShrink:0,marginTop:6}}/>
+                    <div style={{fontSize:12.5,color:"#6a7280",lineHeight:1.65}}>{pt}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </>}
+
+      </div>
+
+      {/* Bottom Navigation */}
+      <nav className="bnav">
+        {TABS.map(t=>(
+          <button key={t.id} className={`bn ${tab===t.id?"on":""}`} onClick={()=>setTab(t.id)}>
+            <span className="bn-icon">{t.icon}</span>
+            <span className="bn-lbl">{t.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {/* Toast */}
+      {toast&&<div className="toast" style={{borderColor:`${toast.color}45`,color:toast.color}}>{toast.msg}</div>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
+
